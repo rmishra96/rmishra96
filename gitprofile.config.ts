@@ -9,7 +9,7 @@ const CONFIG: SanitizedConfig = {
   projects: {
     github: {
       display: true,
-      header: 'GitHub Projects',
+      header: 'GitHub Projects by Year',
       mode: 'automatic',
       automatic: {
         sortBy: 'stars',

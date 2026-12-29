@@ -4,6 +4,29 @@ import { MdInsertLink } from 'react-icons/md';
 import { ga, getLanguageColor, skeleton } from '../../utils';
 import { GithubProject } from '../../interfaces/github-project';
 
+const groupProjectsByYear = (
+  projects: GithubProject[],
+): Array<[string, GithubProject[]]> => {
+  const groupedProjects = new Map<string, GithubProject[]>();
+
+  projects.forEach((project) => {
+    const date = new Date(project.created_at);
+    const year = Number.isNaN(date.getTime())
+      ? 'Unknown year'
+      : String(date.getUTCFullYear());
+    const yearProjects = groupedProjects.get(year) || [];
+
+    yearProjects.push(project);
+    groupedProjects.set(year, yearProjects);
+  });
+
+  return [...groupedProjects.entries()].sort(([yearA], [yearB]) => {
+    if (yearA === 'Unknown year') return 1;
+    if (yearB === 'Unknown year') return -1;
+    return Number(yearB) - Number(yearA);
+  });
+};
+
 const GithubProjectCard = ({
   header,
   githubProjects,
@@ -20,6 +43,8 @@ const GithubProjectCard = ({
   if (!loading && githubProjects.length === 0) {
     return;
   }
+
+  const projectsByYear = groupProjectsByYear(githubProjects);
 
   const renderSkeleton = () => {
     const array = [];
@@ -72,60 +97,75 @@ const GithubProjectCard = ({
   };
 
   const renderProjects = () => {
-    return githubProjects.map((item, index) => (
-      <a
-        className="card shadow-md card-sm bg-base-100 cursor-pointer"
-        href={item.html_url}
-        key={index}
-        onClick={(e) => {
-          e.preventDefault();
-
-          try {
-            if (googleAnalyticsId) {
-              ga.event('Click project', { project: item.name });
-            }
-          } catch (error) {
-            console.error(error);
-          }
-
-          window?.open(item.html_url, '_blank');
-        }}
-      >
-        <div className="flex justify-between flex-col p-8 h-full w-full">
-          <div>
-            <div className="flex items-center truncate">
-              <div className="card-title text-lg tracking-wide flex text-base-content opacity-60">
-                <MdInsertLink className="my-auto" />
-                <span>{item.name}</span>
-              </div>
-            </div>
-            <p className="mb-5 mt-1 text-base-content text-sm">
-              {item.description}
-            </p>
-          </div>
-          <div className="flex justify-between text-sm text-base-content truncate">
-            <div className="flex grow">
-              <span className="mr-3 flex items-center">
-                <AiOutlineStar className="mr-0.5" />
-                <span>{item.stargazers_count}</span>
-              </span>
-              <span className="flex items-center">
-                <AiOutlineFork className="mr-0.5" />
-                <span>{item.forks_count}</span>
-              </span>
-            </div>
-            <div>
-              <span className="flex items-center">
-                <div
-                  className="w-3 h-3 rounded-full mr-1 opacity-60"
-                  style={{ backgroundColor: getLanguageColor(item.language) }}
-                />
-                <span>{item.language}</span>
-              </span>
-            </div>
-          </div>
+    return projectsByYear.map(([year, projects]) => (
+      <section key={year} className="col-span-full">
+        <div className="mb-4 flex items-center justify-between">
+          <h4 className="text-base font-semibold text-base-content">{year}</h4>
+          <span className="text-sm text-base-content/60">
+            {projects.length}{' '}
+            {projects.length === 1 ? 'repository' : 'repositories'}
+          </span>
         </div>
-      </a>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {projects.map((item) => (
+            <a
+              className="card shadow-md card-sm bg-base-100 cursor-pointer"
+              href={item.html_url}
+              key={item.html_url}
+              onClick={(e) => {
+                e.preventDefault();
+
+                try {
+                  if (googleAnalyticsId) {
+                    ga.event('Click project', { project: item.name });
+                  }
+                } catch (error) {
+                  console.error(error);
+                }
+
+                window?.open(item.html_url, '_blank');
+              }}
+            >
+              <div className="flex justify-between flex-col p-8 h-full w-full">
+                <div>
+                  <div className="flex items-center truncate">
+                    <div className="card-title text-lg tracking-wide flex text-base-content opacity-60">
+                      <MdInsertLink className="my-auto" />
+                      <span>{item.name}</span>
+                    </div>
+                  </div>
+                  <p className="mb-5 mt-1 text-base-content text-sm">
+                    {item.description}
+                  </p>
+                </div>
+                <div className="flex justify-between text-sm text-base-content truncate">
+                  <div className="flex grow">
+                    <span className="mr-3 flex items-center">
+                      <AiOutlineStar className="mr-0.5" />
+                      <span>{item.stargazers_count}</span>
+                    </span>
+                    <span className="flex items-center">
+                      <AiOutlineFork className="mr-0.5" />
+                      <span>{item.forks_count}</span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="flex items-center">
+                      <div
+                        className="w-3 h-3 rounded-full mr-1 opacity-60"
+                        style={{
+                          backgroundColor: getLanguageColor(item.language),
+                        }}
+                      />
+                      <span>{item.language}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     ));
   };
 
@@ -157,7 +197,7 @@ const GithubProjectCard = ({
                   <div className="text-base-content/60 text-xs sm:text-sm mt-1 truncate">
                     {loading
                       ? skeleton({ widthCls: 'w-32', heightCls: 'h-4' })
-                      : `Showcasing ${githubProjects.length} featured repositories`}
+                      : `Showing ${githubProjects.length} public repositories across ${projectsByYear.length} years`}
                   </div>
                 </div>
               </div>

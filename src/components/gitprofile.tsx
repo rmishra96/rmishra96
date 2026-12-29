@@ -25,6 +25,7 @@ import EducationCard from './education-card';
 import CertificationCard from './certification-card';
 import { GithubProject } from '../interfaces/github-project';
 import GithubProjectCard from './github-project-card';
+import GithubContributionsCard from './github-contributions-card';
 import ExternalProjectCard from './external-project-card';
 import BlogCard from './blog-card';
 import Footer from './footer';
@@ -33,6 +34,7 @@ import PublicationCard from './publication-card';
 type GithubRepoApiItem = {
   name: string;
   html_url: string;
+  created_at: string;
   description: string | null;
   stargazers_count: number;
   forks_count: number;
@@ -40,6 +42,16 @@ type GithubRepoApiItem = {
   fork: boolean;
   updated_at: string;
 };
+
+const toGithubProject = (repo: GithubRepoApiItem): GithubProject => ({
+  name: repo.name,
+  html_url: repo.html_url,
+  created_at: repo.created_at,
+  description: repo.description || '',
+  stargazers_count: String(repo.stargazers_count),
+  forks_count: String(repo.forks_count),
+  language: repo.language || '',
+});
 
 const sortGithubRepos = (
   repos: GithubRepoApiItem[],
@@ -85,21 +97,33 @@ const GitProfile = ({ config }: { config: any }) => {
   const [githubProjects, setGithubProjects] = useState<GithubProject[]>([]);
 
   const getGithubProjectsFromReposApi = useCallback(async (): Promise<GithubProject[]> => {
-    const url = `https://api.github.com/users/${sanitizedConfig.github.username}/repos?per_page=100`;
-    const repoResponse = await axios.get<GithubRepoApiItem[]>(url, {
-      headers: { 'Content-Type': 'application/vnd.github.v3+json' },
-    });
+    const repos: GithubRepoApiItem[] = [];
+    let page = 1;
 
-    let repos = repoResponse.data;
+    while (true) {
+      const url = `https://api.github.com/users/${sanitizedConfig.github.username}/repos?per_page=100&page=${page}`;
+      const repoResponse = await axios.get<GithubRepoApiItem[]>(url, {
+        headers: { 'Content-Type': 'application/vnd.github.v3+json' },
+      });
+
+      repos.push(...repoResponse.data);
+      if (repoResponse.data.length < 100) {
+        break;
+      }
+
+      page += 1;
+    }
+
+    let filteredRepos = repos;
 
     if (sanitizedConfig.projects.github.automatic.exclude.forks) {
-      repos = repos.filter((repo) => !repo.fork);
+      filteredRepos = filteredRepos.filter((repo) => !repo.fork);
     }
 
     const excludedProjects =
       sanitizedConfig.projects.github.automatic.exclude.projects;
     if (excludedProjects.length > 0) {
-      repos = repos.filter(
+      filteredRepos = filteredRepos.filter(
         (repo) =>
           !excludedProjects.includes(
             `${sanitizedConfig.github.username}/${repo.name}`,
@@ -108,24 +132,14 @@ const GitProfile = ({ config }: { config: any }) => {
     }
 
     return sortGithubRepos(
-      repos,
+      filteredRepos,
       sanitizedConfig.projects.github.automatic.sortBy,
-    )
-      .slice(0, sanitizedConfig.projects.github.automatic.limit)
-      .map((repo) => ({
-        name: repo.name,
-        html_url: repo.html_url,
-        description: repo.description || '',
-        stargazers_count: String(repo.stargazers_count),
-        forks_count: String(repo.forks_count),
-        language: repo.language || '',
-      }));
+    ).map(toGithubProject);
   }, [
     sanitizedConfig.github.username,
     sanitizedConfig.projects.github.automatic.exclude.forks,
     sanitizedConfig.projects.github.automatic.exclude.projects,
     sanitizedConfig.projects.github.automatic.sortBy,
-    sanitizedConfig.projects.github.automatic.limit,
   ]);
 
   const getGithubProjects = useCallback(
@@ -135,31 +149,7 @@ const GitProfile = ({ config }: { config: any }) => {
           return [];
         }
 
-        const excludeRepo =
-          sanitizedConfig.projects.github.automatic.exclude.projects
-            .map((project) => `+-repo:${project}`)
-            .join('');
-
-        const query = `user:${sanitizedConfig.github.username}+fork:${!sanitizedConfig.projects.github.automatic.exclude.forks}${excludeRepo}`;
-        const url = `https://api.github.com/search/repositories?q=${query}&sort=${sanitizedConfig.projects.github.automatic.sortBy}&per_page=${sanitizedConfig.projects.github.automatic.limit}&type=Repositories`;
-
-        try {
-          const repoResponse = await axios.get(url, {
-            headers: { 'Content-Type': 'application/vnd.github.v3+json' },
-          });
-          const repoData = repoResponse.data;
-
-          return repoData.items;
-        } catch (searchError) {
-          const axiosSearchError = searchError as AxiosError;
-          const searchStatus = axiosSearchError.response?.status;
-
-          if (searchStatus === 422) {
-            return getGithubProjectsFromReposApi();
-          }
-
-          throw searchError;
-        }
+        return getGithubProjectsFromReposApi();
       } else {
         if (sanitizedConfig.projects.github.manual.projects.length === 0) {
           return [];
@@ -170,22 +160,19 @@ const GitProfile = ({ config }: { config: any }) => {
 
         const url = `https://api.github.com/search/repositories?q=${repos}+fork:true&type=Repositories`;
 
-        const repoResponse = await axios.get(url, {
+        const repoResponse = await axios.get<{
+          items: GithubRepoApiItem[];
+        }>(url, {
           headers: { 'Content-Type': 'application/vnd.github.v3+json' },
         });
-        const repoData = repoResponse.data;
 
-        return repoData.items;
+        return repoResponse.data.items.map(toGithubProject);
       }
     },
     [
       sanitizedConfig.github.username,
       sanitizedConfig.projects.github.mode,
       sanitizedConfig.projects.github.manual.projects,
-      sanitizedConfig.projects.github.automatic.sortBy,
-      sanitizedConfig.projects.github.automatic.limit,
-      sanitizedConfig.projects.github.automatic.exclude.forks,
-      sanitizedConfig.projects.github.automatic.exclude.projects,
       getGithubProjectsFromReposApi,
     ],
   );
@@ -367,6 +354,9 @@ const GitProfile = ({ config }: { config: any }) => {
                       googleAnalyticsId={sanitizedConfig.googleAnalytics.id}
                     />
                   )}
+                  <GithubContributionsCard
+                    username={sanitizedConfig.github.username}
+                  />
                   {sanitizedConfig.publications.length !== 0 && (
                     <PublicationCard
                       loading={loading}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import axios, { AxiosError } from 'axios';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { formatDistance } from 'date-fns';
 import {
   CustomError,
@@ -24,6 +24,11 @@ import ExperienceCard from './experience-card';
 import EducationCard from './education-card';
 import CertificationCard from './certification-card';
 import { GithubProject } from '../interfaces/github-project';
+import {
+  getGithubRateLimitRetryAt,
+  githubGet,
+  isGithubRateLimitError,
+} from '../services/github-api';
 import GithubProjectCard from './github-project-card';
 import GithubContributionsCard from './github-contributions-card';
 import ExternalProjectCard from './external-project-card';
@@ -41,6 +46,15 @@ type GithubRepoApiItem = {
   language: string | null;
   fork: boolean;
   updated_at: string;
+};
+
+type GithubUserApiResponse = {
+  avatar_url: string;
+  name: string | null;
+  bio: string | null;
+  location: string | null;
+  company: string | null;
+  public_repos: number;
 };
 
 const toGithubProject = (repo: GithubRepoApiItem): GithubProject => ({
@@ -95,6 +109,21 @@ const GitProfile = ({ config }: { config: any }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [githubProjects, setGithubProjects] = useState<GithubProject[]>([]);
+  const repositoryLanguages = useMemo(() => {
+    const languageCounts = new Map<string, number>();
+
+    githubProjects.forEach(({ language }) => {
+      if (language) {
+        languageCounts.set(language, (languageCounts.get(language) || 0) + 1);
+      }
+    });
+
+    return [...languageCounts.entries()]
+      .sort(
+        ([languageA, countA], [languageB, countB]) =>
+          countB - countA || languageA.localeCompare(languageB),
+      );
+  }, [githubProjects]);
 
   const getGithubProjectsFromReposApi = useCallback(async (): Promise<GithubProject[]> => {
     const repos: GithubRepoApiItem[] = [];
@@ -102,12 +131,10 @@ const GitProfile = ({ config }: { config: any }) => {
 
     while (true) {
       const url = `https://api.github.com/users/${sanitizedConfig.github.username}/repos?per_page=100&page=${page}`;
-      const repoResponse = await axios.get<GithubRepoApiItem[]>(url, {
-        headers: { 'Content-Type': 'application/vnd.github.v3+json' },
-      });
+      const repoResponse = await githubGet<GithubRepoApiItem[]>(url);
 
-      repos.push(...repoResponse.data);
-      if (repoResponse.data.length < 100) {
+      repos.push(...repoResponse);
+      if (repoResponse.length < 100) {
         break;
       }
 
@@ -160,13 +187,11 @@ const GitProfile = ({ config }: { config: any }) => {
 
         const url = `https://api.github.com/search/repositories?q=${repos}+fork:true&type=Repositories`;
 
-        const repoResponse = await axios.get<{
+        const repoResponse = await githubGet<{
           items: GithubRepoApiItem[];
-        }>(url, {
-          headers: { 'Content-Type': 'application/vnd.github.v3+json' },
-        });
+        }>(url);
 
-        return repoResponse.data.items.map(toGithubProject);
+        return repoResponse.items.map(toGithubProject);
       }
     },
     [
@@ -181,10 +206,9 @@ const GitProfile = ({ config }: { config: any }) => {
     try {
       setLoading(true);
 
-      const response = await axios.get(
+      const data = await githubGet<GithubUserApiResponse>(
         `https://api.github.com/users/${sanitizedConfig.github.username}`,
       );
-      const data = response.data;
 
       setProfile({
         avatar: data.avatar_url,
@@ -200,7 +224,7 @@ const GitProfile = ({ config }: { config: any }) => {
 
       setGithubProjects(await getGithubProjects(data.public_repos));
     } catch (error) {
-      handleError(error as AxiosError | Error);
+      handleError(error);
     } finally {
       setLoading(false);
     }
@@ -249,39 +273,42 @@ const GitProfile = ({ config }: { config: any }) => {
     return () => media.removeEventListener('change', syncSystemTheme);
   }, [sanitizedConfig]);
 
-  const handleError = (error: AxiosError | Error): void => {
+  const handleError = (error: unknown): void => {
     console.error('Error:', error);
 
-    if (error instanceof AxiosError) {
-      try {
-        const reset = formatDistance(
-          new Date(error.response?.headers?.['x-ratelimit-reset'] * 1000),
-          new Date(),
-          { addSuffix: true },
-        );
-
-        if (typeof error.response?.status === 'number') {
-          switch (error.response.status) {
-            case 403:
-              setError(setTooManyRequestError(reset));
-              break;
-            case 404:
-              setError(INVALID_GITHUB_USERNAME_ERROR);
-              break;
-            default:
-              setError(GENERIC_ERROR);
-              break;
-          }
-        } else {
-          setError(GENERIC_ERROR);
-        }
-      } catch (innerError) {
-        setError(GENERIC_ERROR);
-      }
-    } else {
-      setError(GENERIC_ERROR);
+    if (isGithubRateLimitError(error)) {
+      const retryAt = getGithubRateLimitRetryAt();
+      const retryTime =
+        retryAt === null
+          ? undefined
+          : formatDistance(retryAt, new Date(), { addSuffix: true });
+      setError(setTooManyRequestError(retryTime));
+      return;
     }
+
+    if (isAxiosError(error) && error.response?.status === 404) {
+      setError(INVALID_GITHUB_USERNAME_ERROR);
+      return;
+    }
+
+    setError(GENERIC_ERROR);
   };
+
+  const skills = sanitizedConfig.projects.github.display
+    ? [
+        ...repositoryLanguages.map(
+          ([language, count]) =>
+            `${language} (${count} ${count === 1 ? 'repo' : 'repos'})`,
+        ),
+        ...sanitizedConfig.skills.filter(
+          (skill) =>
+            !repositoryLanguages.some(
+              ([language]) =>
+                language.toLowerCase() === skill.toLowerCase(),
+            ),
+        ),
+      ]
+    : sanitizedConfig.skills;
 
   return (
     <div className="fade-in h-screen">
@@ -317,12 +344,13 @@ const GitProfile = ({ config }: { config: any }) => {
                     github={sanitizedConfig.github}
                     social={sanitizedConfig.social}
                   />
-                  {sanitizedConfig.skills.length !== 0 && (
+                  {(loading && sanitizedConfig.projects.github.display) ||
+                  skills.length !== 0 ? (
                     <SkillCard
                       loading={loading}
-                      skills={sanitizedConfig.skills}
+                      skills={skills}
                     />
-                  )}
+                  ) : null}
                   {sanitizedConfig.experiences.length !== 0 && (
                     <ExperienceCard
                       loading={loading}

@@ -1,0 +1,12 @@
+flowchart LR
+  HTML["index.html"] --> Main["src/main.tsx"]
+  Config["gitprofile.config.ts"] --> Main
+  Main --> Profile["GitProfile component"]
+  Profile --> Utils["Configuration and theme utilities"]
+  Profile --> Api["GitHub API service"]
+  Api --> Github["GitHub REST API"]
+  Api <--> Session["sessionStorage<br/>response cache and rate-limit state"]
+  Profile --> Components["Portfolio card components"]
+  Utils --> ThemeStorage["localStorage<br/>selected theme"]
+  Vite["Vite config and plugins"] --> Dist["Generated dist/"]
+  Dist --> Pages["GitHub Pages via gh-pages"]

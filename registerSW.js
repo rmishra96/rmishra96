@@ -1,1 +1,1 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/rmishra96/sw.js', { scope: '/rmishra96/' })})}
+`serviceWorker`in navigator&&navigator.serviceWorker.register(`/rmishra96/sw.js`,{scope:`/rmishra96/`,type:`classic`,updateViaCache:`imports`});

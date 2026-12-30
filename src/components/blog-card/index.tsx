@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import LazyImage from '../lazy-image';
 import { PiNewspaper } from 'react-icons/pi';
 import { getDevPost, getMediumPost } from '@arifszn/blog-js';
@@ -35,7 +35,7 @@ const BlogCard = ({
   }, [blog.source, blog.username]);
 
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < blog.limit; index++) {
       array.push(
         <div className="card shadow-md card-sm bg-base-100" key={index}>

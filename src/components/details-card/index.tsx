@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import {
   AiFillGithub,
   AiFillInstagram,
@@ -152,7 +152,7 @@ const OrganizationItem: React.FC<{
  */
 const DetailsCard = ({ profile, loading, social, github }: Props) => {
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < 4; index++) {
       array.push(
         <ListItem

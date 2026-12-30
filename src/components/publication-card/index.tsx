@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { AiOutlineBook } from 'react-icons/ai';
 import { SanitizedPublication } from '../../interfaces/sanitized-config';
 import { skeleton } from '../../utils';
@@ -11,7 +11,7 @@ const PublicationCard = ({
   loading: boolean;
 }) => {
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < publications.length; index++) {
       array.push(
         <div className="card shadow-md card-sm bg-base-100" key={index}>

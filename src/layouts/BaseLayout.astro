@@ -1,0 +1,87 @@
+---
+import { pwaInfo } from 'virtual:pwa-info';
+import CONFIG from '../../gitprofile.config';
+import { resolveBlogImage } from '../utils/blog-image';
+import { buildThemeInitScript } from '../utils/theme';
+import '../assets/index.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  type?: 'website' | 'article';
+  image?: string;
+}
+
+const {
+  title = CONFIG.seo.title || 'Portfolio',
+  description = CONFIG.seo.description || 'Personal portfolio and engineering blog.',
+  canonicalPath = '',
+  type = 'website',
+  image = CONFIG.seo.imageURL,
+} = Astro.props;
+const basePath = import.meta.env.BASE_URL;
+const canonicalUrl = Astro.site
+  ? new URL(`${basePath}${canonicalPath}`, Astro.site).href
+  : undefined;
+const analyticsId = CONFIG.googleAnalytics.id;
+const imageUrl =
+  image && Astro.site
+    ? new URL(resolveBlogImage(image, basePath), Astro.site).href
+    : image;
+---
+
+<!doctype html>
+<html lang="en" data-theme={CONFIG.themeConfig.defaultTheme}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <link rel="icon" href={`${basePath}favicon.ico`} />
+    <link rel="apple-touch-icon" href={`${basePath}apple-touch-icon.png`} />
+    <meta name="theme-color" content="#ffffff" />
+    <Fragment set:html={buildThemeInitScript(CONFIG.themeConfig)} />
+    {CONFIG.enablePWA && pwaInfo && (
+      <Fragment set:html={pwaInfo.webManifest.linkTag} />
+    )}
+    {
+      analyticsId && (
+        <>
+          <script
+            async
+            src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`}
+          ></script>
+          <script is:inline define:vars={{ analyticsId }}>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              window.dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', analyticsId);
+          </script>
+        </>
+      )
+    }
+  </head>
+  <body>
+    <slot />
+    {
+      CONFIG.enablePWA && (
+        <script>
+          import { registerSW } from 'virtual:pwa-register';
+          registerSW({ immediate: true });
+        </script>
+      )
+    }
+  </body>
+</html>

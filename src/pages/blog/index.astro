@@ -1,0 +1,100 @@
+---
+import { getCollection } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import { TECH_BLOG_CATEGORIES } from '../../constants/tech-blog';
+import { resolveBlogImage } from '../../utils/blog-image';
+
+const basePath = import.meta.env.BASE_URL;
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
+);
+const postsByCategory = new Map(
+  TECH_BLOG_CATEGORIES.map((category) => [
+    category.id,
+    posts.filter((post) => post.data.category === category.id),
+  ]),
+);
+---
+
+<BlogLayout
+  title="Tech Blog | Ranjan Mishra"
+  description="Articles on low-level design, high-level design, agentic AI, and system design."
+  canonicalPath="blog/"
+>
+  <header class="mb-8">
+    <p class="mb-2 text-sm font-bold uppercase tracking-widest text-primary">
+      Ideas, patterns, and architecture
+    </p>
+    <h1 class="text-4xl font-bold sm:text-5xl">Engineering notes</h1>
+    <p class="mt-4 max-w-3xl text-base-content/70">
+      Browse practical articles on software design, system architecture, and
+      agentic AI.
+    </p>
+  </header>
+  <div class="grid gap-8">
+    {
+      TECH_BLOG_CATEGORIES.map((category) => {
+        const categoryPosts = postsByCategory.get(category.id) || [];
+
+        return (
+          <section
+            id={`category-${category.id}`}
+            aria-labelledby={`heading-${category.id}`}
+            class="scroll-mt-8"
+          >
+            <div class="mb-4">
+              <h2
+                id={`heading-${category.id}`}
+                class="text-2xl font-bold"
+              >
+                {category.name}
+              </h2>
+              <p class="mt-1 text-sm text-base-content/70">
+                {category.description}
+              </p>
+            </div>
+            {categoryPosts.length ? (
+              <div class="grid gap-4">
+                {categoryPosts.map((post) => (
+                  <a
+                    class="card border border-base-300 bg-base-100 shadow-md transition hover:shadow-xl"
+                    href={`${basePath}blog/${post.id}/`}
+                  >
+                    {post.data.image && (
+                      <figure class="max-h-72 overflow-hidden">
+                        <img
+                          src={resolveBlogImage(post.data.image, basePath)}
+                          alt={post.data.imageAlt || post.data.title}
+                          loading="lazy"
+                        />
+                      </figure>
+                    )}
+                    <div class="card-body p-6">
+                      <h3 class="card-title">{post.data.title}</h3>
+                      <p class="text-sm text-base-content/70">
+                        {post.data.description}
+                      </p>
+                      <time
+                        class="mt-2 text-xs text-base-content/60"
+                        datetime={post.data.pubDate.toISOString()}
+                      >
+                        {post.data.pubDate.toLocaleDateString('en-US', {
+                          dateStyle: 'long',
+                          timeZone: 'UTC',
+                        })}
+                      </time>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p class="rounded-box border border-base-300 bg-base-100 p-5 text-sm text-base-content/60">
+                No posts in this category yet.
+              </p>
+            )}
+          </section>
+        );
+      })
+    }
+  </div>
+</BlogLayout>

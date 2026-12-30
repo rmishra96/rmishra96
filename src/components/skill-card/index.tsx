@@ -1,4 +1,5 @@
 import { skeleton } from '../../utils';
+import type { ReactElement } from 'react';
 
 const SkillCard = ({
   loading,
@@ -8,7 +9,7 @@ const SkillCard = ({
   skills: string[];
 }) => {
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < 12; index++) {
       array.push(
         <div key={index}>

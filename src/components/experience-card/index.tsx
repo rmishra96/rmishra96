@@ -36,7 +36,7 @@ const ExperienceCard = ({
   loading: boolean;
 }) => {
   const renderSkeleton = () => {
-    const array = [];
+    const array: React.ReactElement[] = [];
     for (let index = 0; index < 2; index++) {
       array.push(
         <ListItem

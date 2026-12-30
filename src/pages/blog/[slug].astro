@@ -1,0 +1,137 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import { TECH_BLOG_CATEGORIES } from '../../constants/tech-blog';
+import { resolveBlogImage } from '../../utils/blog-image';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const category = TECH_BLOG_CATEGORIES.find(
+  ({ id }) => id === post.data.category,
+);
+const basePath = import.meta.env.BASE_URL;
+---
+
+<BlogLayout
+  title={`${post.data.title} | Tech Blog`}
+  description={post.data.description}
+  canonicalPath={`blog/${post.id}/`}
+  type="article"
+  image={post.data.image}
+>
+  <article class="mx-auto max-w-4xl">
+    <a
+      class="btn btn-ghost mb-6"
+      href={`${basePath}blog/`}
+      aria-label="Back to all blog topics"
+    >
+      ← All blog topics
+    </a>
+    {category && (
+      <p class="mb-2 text-sm font-bold uppercase tracking-widest text-primary">
+        {category.name}
+      </p>
+    )}
+    <h1 class="text-4xl font-bold sm:text-5xl">{post.data.title}</h1>
+    <p class="mt-4 text-lg text-base-content/70">{post.data.description}</p>
+    <time
+      class="mt-4 block text-sm text-base-content/60"
+      datetime={post.data.pubDate.toISOString()}
+    >
+      {post.data.pubDate.toLocaleDateString('en-US', {
+        dateStyle: 'long',
+        timeZone: 'UTC',
+      })}
+    </time>
+    {
+      post.data.image && (
+        <img
+          class="mt-8 max-h-[32rem] w-full rounded-box object-cover"
+          src={resolveBlogImage(post.data.image, basePath)}
+          alt={post.data.imageAlt || post.data.title}
+          fetchpriority="high"
+        />
+      )
+    }
+    <div class="blog-content mt-8 max-w-none">
+      <Content />
+    </div>
+  </article>
+</BlogLayout>
+
+<style is:global>
+  .blog-content {
+    color: var(--color-base-content);
+    line-height: 1.8;
+  }
+
+  .blog-content h2,
+  .blog-content h3,
+  .blog-content h4 {
+    margin: 2rem 0 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .blog-content h2 {
+    font-size: 1.75rem;
+  }
+
+  .blog-content h3 {
+    font-size: 1.4rem;
+  }
+
+  .blog-content p,
+  .blog-content ul,
+  .blog-content ol {
+    margin: 1rem 0;
+  }
+
+  .blog-content ul,
+  .blog-content ol {
+    padding-left: 1.5rem;
+  }
+
+  .blog-content ul {
+    list-style: disc;
+  }
+
+  .blog-content ol {
+    list-style: decimal;
+  }
+
+  .blog-content a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .blog-content img {
+    height: auto;
+    max-width: 100%;
+    border-radius: 0.75rem;
+  }
+
+  .blog-content pre {
+    overflow-x: auto;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--color-neutral);
+    color: var(--color-neutral-content);
+  }
+
+  .blog-content :not(pre) > code {
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--color-base-300);
+  }
+</style>

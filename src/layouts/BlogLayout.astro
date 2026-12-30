@@ -1,0 +1,60 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { TECH_BLOG_CATEGORIES } from '../constants/tech-blog';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  type?: 'website' | 'article';
+  image?: string;
+}
+
+const { title, description, canonicalPath, type, image } = Astro.props;
+const basePath = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  type={type}
+  image={image}
+>
+  <div class="min-h-screen bg-base-200 text-base-content">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 gap-6 p-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:p-10">
+      <aside class="card h-fit border border-base-300 bg-base-100 shadow-xl lg:sticky lg:top-10">
+        <div class="card-body p-6">
+          <a
+            class="text-xl font-bold"
+            href={`${basePath}blog/`}
+            aria-label="Tech Blog home"
+          >
+            Tech Blog
+          </a>
+          <nav aria-label="Blog topics">
+            <ul class="menu menu-sm mt-2 gap-1 p-0">
+              {TECH_BLOG_CATEGORIES.map((category) => (
+                <li>
+                  <a href={`${basePath}blog/#category-${category.id}`}>
+                    {category.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <a
+            class="btn btn-outline btn-primary mt-4"
+            href={basePath}
+            aria-label="Back to Portfolio homepage"
+          >
+            Back to Portfolio
+          </a>
+        </div>
+      </aside>
+      <main class="min-w-0">
+        <slot />
+      </main>
+    </div>
+  </div>
+</BaseLayout>

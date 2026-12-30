@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import type { ReactElement } from 'react';
 import LazyImage from '../lazy-image';
 import { MdOpenInNew } from 'react-icons/md';
 import { ga, skeleton } from '../../utils';
@@ -16,7 +17,7 @@ const ExternalProjectCard = ({
   googleAnalyticId?: string;
 }) => {
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < externalProjects.length; index++) {
       array.push(
         <div className="card shadow-md card-sm bg-base-100" key={index}>

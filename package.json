@@ -1,6 +1,6 @@
 {
   "name": "rmishra96-gitprofile",
-  "description": "Create a personal portfolio based on GitHub profile",
+  "description": "Astro portfolio and Markdown-powered technical blog",
   "version": "1.0.0",
   "type": "module",
   "license": "MIT",
@@ -13,15 +13,16 @@
     "url": "https://github.com/rmishra96/rmishra96/issues"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "astro dev",
+    "check": "astro check",
+    "build": "astro check && astro build",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "prettier": "prettier --check \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
     "prettier:fix": "prettier --write \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
-    "preview": "vite preview"
+    "preview": "astro preview"
   },
   "dependencies": {
     "@arifszn/blog-js": "^2.0.6",
@@ -29,12 +30,15 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/react": "^7.1.11",
     "@tailwindcss/postcss": "^4.1.11",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@typescript-eslint/eslint-plugin": "^8.79.0",
     "@typescript-eslint/parser": "^8.79.0",
-    "@vitejs/plugin-react": "^4.4.1",
+    "@vite-pwa/astro": "^2.0.5",
+    "astro": "^7.5.5",
     "axios": "^1.10.0",
     "daisyui": "^5.0.43",
     "date-fns": "^4.1.0",
@@ -50,10 +54,7 @@
     "react-icons": "^5.4.0",
     "tailwindcss": "^4.1.11",
     "typescript": "^5.8.3",
-    "vail": "^1.0.3",
-    "vite": "^7.1.7",
-    "vite-plugin-html": "^3.2.2",
-    "vite-plugin-pwa": "^1.0.1"
+    "vail": "^1.0.3"
   },
   "keywords": [
     "git-profile",
@@ -73,7 +74,9 @@
     "portfolio-project",
     "github-portfolio",
     "tailwind-portfolio",
-    "vite-portfolio",
+    "astro",
+    "astro-portfolio",
+    "technical-blog",
     "projects",
     "open-source",
     "git",
@@ -82,7 +85,6 @@
     "github-page",
     "github-pages",
     "github-portfolio",
-    "vite-portfolio",
     "academic-portfolio",
     "github-api"
   ]

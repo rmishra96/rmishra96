@@ -8,7 +8,6 @@ import {
   INVALID_GITHUB_USERNAME_ERROR,
   setTooManyRequestError,
 } from '../constants/errors';
-import '../assets/index.css';
 import { LOCAL_STORAGE_KEY_NAME } from '../constants';
 import { getInitialTheme, getSanitizedConfig, resolveTheme, setupHotjar } from '../utils';
 import { SanitizedConfig } from '../interfaces/sanitized-config';
@@ -35,6 +34,7 @@ import ExternalProjectCard from './external-project-card';
 import BlogCard from './blog-card';
 import Footer from './footer';
 import PublicationCard from './publication-card';
+import TechBlogNavigation from './tech-blog-navigation';
 
 type GithubRepoApiItem = {
   name: string;
@@ -92,7 +92,13 @@ const sortGithubRepos = (
  * @param {Object} config - the configuration object
  * @return {JSX.Element} the rendered GitProfile component
  */
-const GitProfile = ({ config }: { config: any }) => {
+const GitProfile = ({
+  config,
+  blogUrl,
+}: {
+  config: any;
+  blogUrl: string;
+}) => {
   const [sanitizedConfig] = useState<SanitizedConfig | Record<string, never>>(
     () => getSanitizedConfig(config),
   );
@@ -344,6 +350,7 @@ const GitProfile = ({ config }: { config: any }) => {
                     github={sanitizedConfig.github}
                     social={sanitizedConfig.social}
                   />
+                  <TechBlogNavigation blogUrl={blogUrl} />
                   {(loading && sanitizedConfig.projects.github.display) ||
                   skills.length !== 0 ? (
                     <SkillCard

@@ -151,7 +151,7 @@ const CONFIG: SanitizedConfig = {
   ],
   publications: [],
   googleAnalytics: {
-    id: '',
+    id: 'G-41FC0M789Z',
   },
   hotjar: {
     id: '',
@@ -170,7 +170,8 @@ const CONFIG: SanitizedConfig = {
     displayAvatarRing: true,
     themes: DEFAULT_THEMES,
   },
-  footer: '© 2026 Ranjan Mishra. Built with a custom GitProfile configuration.',
+  footer:
+    '© 2026 Ranjan Mishra. Built with a custom GitProfile configuration. <a href="https://visitorbadge.io/status?path=https%3A%2F%2Frmishra96.github.io%2Frmishra96%2F"><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Frmishra96.github.io%2Frmishra96%2F&amp;countColor=%23263759" alt="Visitor count" /></a>',
   enablePWA: true,
 };
 

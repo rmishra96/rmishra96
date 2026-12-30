@@ -1,0 +1,15 @@
+---
+import CONFIG from '../../gitprofile.config';
+import GitProfile from '../components/gitprofile';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const blogUrl = `${import.meta.env.BASE_URL}blog/`;
+---
+
+<BaseLayout
+  title={CONFIG.seo.title}
+  description={CONFIG.seo.description}
+  canonicalPath=""
+>
+  <GitProfile config={CONFIG} blogUrl={blogUrl} client:only="react" />
+</BaseLayout>

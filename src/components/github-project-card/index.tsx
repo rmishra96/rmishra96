@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { AiOutlineFork, AiOutlineStar, AiOutlineGithub } from 'react-icons/ai';
 import { MdInsertLink } from 'react-icons/md';
 import { ga, getLanguageColor, skeleton } from '../../utils';
@@ -47,7 +47,7 @@ const GithubProjectCard = ({
   const projectsByYear = groupProjectsByYear(githubProjects);
 
   const renderSkeleton = () => {
-    const array = [];
+    const array: ReactElement[] = [];
     for (let index = 0; index < limit; index++) {
       array.push(
         <div className="card shadow-md card-sm bg-base-100" key={index}>

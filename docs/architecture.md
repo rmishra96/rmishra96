@@ -69,7 +69,9 @@ configuration.
 
 `npm run deploy` runs the production build and publishes `dist/` to the
 `gh-pages` branch with `gh-pages`. GitHub Pages must be configured to serve
-that branch. No server-side runtime or database is required.
+that branch. The `public/.nojekyll` marker prevents Jekyll from dropping
+Astro's underscore-prefixed assets. No server-side runtime or database is
+required.
 
 ## Performance, accessibility, and SEO
 

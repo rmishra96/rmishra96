@@ -101,6 +101,8 @@ npm run deploy
 ```
 
 The `predeploy` script runs the production build before publishing `dist/`.
+The `public/.nojekyll` marker ensures GitHub Pages preserves Astro's
+underscore-prefixed assets when it builds the `gh-pages` branch.
 The deployed URL is `https://rmishra96.github.io/rmishra96/`.
 
 ## Configuration and environment
